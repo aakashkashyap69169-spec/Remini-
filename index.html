@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Remini Premium Installer</title>
+<!-- Preload Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+    /* RESET */
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Poppins', sans-serif; user-select: none; }
+    body { background-color: #0f0c29; overflow: hidden; width: 100vw; height: 100vh; color: #ffffff; }
+
+    /* 
+       ============== AD CONTAINERS ==============
+       Ads ko sabse upar dikhane ke liye Z-Index 99999 use kiya hai
+    */
+
+    /* TOP AD (Mobile Top) */
+    .ad-top-fixed {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 55px; /* Height for 50px ad */
+        background: #000000;
+        z-index: 99999; /* Sabse Upar */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-bottom: 1px solid #333;
+    }
+
+    /* BOTTOM AD (Mobile Bottom) */
+    .ad-bottom-fixed {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 65px; /* Height for 60px ad */
+        background: #000000;
+        z-index: 99999; /* Sabse Upar */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-top: 1px solid #333;
+    }
+
+    /* Bottom Ad Responsive Fix (Agar screen choti ho to ad scale ho jaye) */
+    @media (max-width: 450px) {
+        .ad-bottom-fixed iframe {
+            transform: scale(0.8); /* Shrink ad slightly to fit mobile */
+        }
+    }
+
+    /* 
+       MAIN CONTENT CONTAINER 
+       Ads ke liye jagah chhodne ke liye Top aur Bottom padding di hai
+    */
+    #app-container {
+        position: absolute;
+        top: 55px;    /* Top Ad ke neeche */
+        bottom: 65px; /* Bottom Ad ke upar */
+        width: 100%;
+        left: 0;
+        right: 0;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* PAGE STYLES */
+    .page {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        display: flex; flex-direction: column; justify-content: center; align-items: center;
+        padding: 10px 20px; text-align: center;
+        opacity: 0; transform: scale(0.95); pointer-events: none;
+        transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        z-index: 1;
+    }
+    .page.active { opacity: 1; transform: scale(1); pointer-events: all; z-index: 10; }
+    .page.exit { opacity: 0; transform: translateX(-30px); transition: 0.3s ease; }
+
+    /* TEXT & ICONS */
+    h1 { font-size: 1.6rem; font-weight: 700; margin-bottom: 5px; text-shadow: 0 4px 10px rgba(0,0,0,0.2); line-height: 1.2; }
+    p.sub-text { font-size: 0.9rem; color: rgba(255, 255, 255, 0.8); margin-bottom: 10px; }
+    
+    .status-icon { font-size: 3rem; margin-bottom: 10px; filter: drop-shadow(0 5px 15px rgba(0,0,0,0.2)); animation: float 3s ease-in-out infinite; }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+    /* INSTRUCTION BOX */
+    .big-instruction {
+        font-size: 1.1rem; font-weight: 700; color: #FFD700;
+        margin-bottom: 15px; line-height: 1.3;
+        text-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        background: rgba(0, 0, 0, 0.25); padding: 10px;
+        border-radius: 12px; width: 100%; max-width: 340px; border: 1px solid rgba(255,255,255,0.1);
+    }
+    .big-instruction span { display: block; font-size: 0.9rem; color: #fff; margin-top: 3px; font-weight: 500; }
+
+    /* BUTTONS & TIMER */
+    .btn-next {
+        background: #ffffff; color: #764ba2; border: none; padding: 12px 20px;
+        width: 100%; max-width: 300px; font-size: 1rem; font-weight: 700;
+        border-radius: 50px; cursor: pointer;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        transition: transform 0.1s; text-decoration: none;
+        display: none; flex-direction: column; justify-content: center; align-items: center;
+        margin-top: auto; margin-bottom: 10px;
+        animation: fadeInBtn 0.5s ease;
+    }
+    .btn-next span.small { font-size: 0.75rem; font-weight: 500; color: #555; }
+    @keyframes fadeInBtn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .btn-next:active { transform: scale(0.96); background: #eee; }
+
+    .timer-display {
+        margin-top: auto; margin-bottom: 20px; font-size: 0.95rem; font-weight: 600;
+        color: #fff; background: rgba(255,255,255,0.2); padding: 6px 16px;
+        border-radius: 20px; display: flex; align-items: center; gap: 8px;
+    }
+    .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* REMINI LOGO */
+    .remini-logo-container {
+        width: 70px; height: 70px; background: linear-gradient(135deg, #D4142D, #FF4B5C); 
+        border-radius: 18px; position: relative; display: flex; justify-content: center; align-items: center;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.3); margin-bottom: 10px;
+    }
+    .remini-text { color: white; font-weight: 800; font-size: 1.1rem; z-index: 2; position: relative; }
+    .focus-frame { position: absolute; width: 60%; height: 60%; border: 2px solid rgba(255,255,255,0.9); border-radius: 5px; transform: translate(-50%, -50%) rotate(-5deg); top: 50%; left: 50%; opacity: 0.6; }
+
+    .download-box {
+        background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(10px);
+        padding: 15px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.2);
+        width: 100%; max-width: 300px; display: flex; flex-direction: column; align-items: center; margin-bottom: 10px;
+    }
+</style>
+</head>
+<body>
+
+<!-- ========================================= -->
+<!-- AD 1: TOP FIXED (320x50) -->
+<!-- ========================================= -->
+<div class="ad-top-fixed">
+    <script type="text/javascript">
+        atOptions = {
+            'key' : 'e47486c6357108d34b11614f59049aeb',
+            'format' : 'iframe',
+            'height' : 50,
+            'width' : 320,
+            'params' : {}
+        };
+    </script>
+    <script type="text/javascript" src="https://www.highperformanceformat.com/e47486c6357108d34b11614f59049aeb/invoke.js"></script>
+</div>
+
+<!-- MAIN APP -->
+<div id="app-container">
+
+    <!-- PAGE 1 -->
+    <section class="page active" id="p1">
+        <div class="status-icon">✨</div>
+        <h1>Welcome!</h1>
+        <p class="sub-text">Full Professional Version</p>
+        <div class="big-instruction">Click Next button get your link<span>Next बटन को दबाओ और आपको लिंक मिल जाएगी</span></div>
+        <button class="btn-next" onclick="nextPage(1)" style="display: flex;">Next ➔</button>
+    </section>
+
+    <!-- PAGE 2 -->
+    <section class="page" id="p2" data-timer="20">
+        <div class="status-icon">🧠</div>
+        <h1>AI Core</h1>
+        <div class="big-instruction">Wait 20 second get link<span>20 सेकंड इंतजार करो फिर आपकी लिंक रेडी</span></div>
+        <div class="timer-display"><div class="spinner"></div> Wait <span class="time-left">20</span>s</div>
+        <button class="btn-next" onclick="nextPage(2)">Next ➔</button>
+    </section>
+
+    <!-- PAGE 3 -->
+    <section class="page" id="p3" data-timer="20">
+        <div class="status-icon">🚀</div>
+        <h1>Optimizing</h1>
+        <div class="big-instruction">Wait 20 second get link<span>20 सेकंड इंतजार करो फिर आपकी लिंक रेडी</span></div>
+        <div class="timer-display"><div class="spinner"></div> Wait <span class="time-left">20</span>s</div>
+        <button class="btn-next" onclick="nextPage(3)">Next ➔</button>
+    </section>
+
+    <!-- PAGE 4 -->
+    <section class="page" id="p4" data-timer="20">
+        <div class="status-icon">💎</div>
+        <h1>Features</h1>
+        <div class="big-instruction">Wait 20 second get link<span>20 सेकंड इंतजार करो फिर आपकी लिंक रेडी</span></div>
+        <div class="timer-display"><div class="spinner"></div> Wait <span class="time-left">20</span>s</div>
+        <button class="btn-next" onclick="nextPage(4)">Next ➔</button>
+    </section>
+
+    <!-- PAGE 5 -->
+    <section class="page" id="p5" data-timer="20">
+        <div class="status-icon">🛡️</div>
+        <h1>Secure Scan</h1>
+        <div class="big-instruction">Wait 20 second get link<span>20 सेकंड इंतजार करो फिर आपकी लिंक रेडी</span></div>
+        <div class="timer-display"><div class="spinner"></div> Wait <span class="time-left">20</span>s</div>
+        <button class="btn-next" onclick="nextPage(5)">Next ➔</button>
+    </section>
+
+    <!-- PAGE 6 -->
+    <section class="page" id="p6" data-timer="20">
+        <div class="status-icon">📂</div>
+        <h1>Packaging</h1>
+        <div class="big-instruction">Wait 20 second get link<span>20 सेकंड इंतजार करो फिर आपकी लिंक रेडी</span></div>
+        <div class="timer-display"><div class="spinner"></div> Wait <span class="time-left">20</span>s</div>
+        <button class="btn-next" onclick="nextPage(6)">Next ➔</button>
+    </section>
+
+    <!-- PAGE 7 -->
+    <section class="page" id="p7" data-timer="5">
+        <div class="status-icon">🔗</div>
+        <h1>Generating...</h1>
+        <div class="big-instruction">Your link almost ready<span>आपकी लिंक लगभग रेडी है</span></div>
+        <div class="timer-display"><div class="spinner"></div> Wait <span class="time-left">5</span>s</div>
+        <button class="btn-next" onclick="nextPage(7)">Get Link ➔</button>
+    </section>
+
+    <!-- PAGE 8 -->
+    <section class="page" id="p8">
+        <h1>Download Ready</h1>
+        <p class="sub-text">Install the latest version now.</p>
+        <div class="download-box">
+            <div class="remini-logo-container">
+                <div class="focus-frame"></div> 
+                <span class="remini-text">Remini</span>
+            </div>
+            <h3 style="font-size: 1.1rem;">Remini Pro v3.7.8</h3>
+        </div>
+        <a href="https://t.me/Getmodpcs/9864" target="_blank" class="btn-next" style="display: flex; height: auto; padding: 12px;">
+            Click download button get your app
+            <span class="small">डाउनलोड बटन पर क्लिक करो और ऐप को डाउनलोड करो</span>
+        </a>
+    </section>
+
+</div>
+
+<!-- ========================================= -->
+<!-- AD 2: BOTTOM FIXED (468x60) -->
+<!-- ========================================= -->
+<div class="ad-bottom-fixed">
+    <script type="text/javascript">
+        atOptions = {
+            'key' : '892dace3e70af8472e60e198dc209623',
+            'format' : 'iframe',
+            'height' : 60,
+            'width' : 468,
+            'params' : {}
+        };
+    </script>
+    <script type="text/javascript" src="https://www.highperformanceformat.com/892dace3e70af8472e60e198dc209623/invoke.js"></script>
+</div>
+
+<!-- ========================================= -->
+<!-- AD 3: INTERSTITIAL LOGIC (Click + 20s) -->
+<!-- ========================================= -->
+<div id="hidden-ad-container"></div>
+
+<script>
+    // AD 3 Function: Forces reload of the script
+    function loadInterstitialAd() {
+        console.log("Loading Interstitial Ad...");
+        
+        // Remove old script if exists
+        const container = document.getElementById('hidden-ad-container');
+        container.innerHTML = ''; 
+
+        // Create new script tag
+        const script = document.createElement('script');
+        // Add random query param to prevent caching
+        script.src = "https://pl28351202.effectivegatecpm.com/96/6d/89/966d89e2db4699f17db43675eebef8fa.js?t=" + new Date().getTime();
+        script.async = true;
+        
+        container.appendChild(script);
+    }
+
+    window.onload = function() {
+        // 1. Load Ad immediately on open
+        loadInterstitialAd();
+
+        // 2. Set interval to load every 20 seconds
+        setInterval(function() {
+            loadInterstitialAd();
+        }, 20000); // 20000ms = 20 seconds
+    };
+
+    function initTimer(pageId) {
+        const page = document.getElementById(pageId);
+        if (!page) return;
+        const durationStr = page.getAttribute('data-timer');
+        if (!durationStr) return; 
+
+        let timeLeft = parseInt(durationStr);
+        const timerDisplay = page.querySelector('.timer-display');
+        const timeSpan = page.querySelector('.time-left');
+        const nextBtn = page.querySelector('.btn-next');
+
+        timerDisplay.style.display = 'flex';
+        nextBtn.style.display = 'none';
+        timeSpan.textContent = timeLeft;
+
+        const interval = setInterval(() => {
+            timeLeft--;
+            timeSpan.textContent = timeLeft;
+
+            if (timeLeft <= 0) {
+                clearInterval(interval);
+                timerDisplay.style.display = 'none';
+                nextBtn.style.display = 'flex'; 
+            }
+        }, 1000);
+    }
+
+    function nextPage(currentId) {
+        // 3. Trigger Ad on Next Button Click
+        loadInterstitialAd();
+
+        const current = document.getElementById(`p${currentId}`);
+        const nextIdStr = `p${currentId + 1}`;
+        const next = document.getElementById(nextIdStr);
+
+        if (current && next) {
+            current.classList.remove('active');
+            current.classList.add('exit');
+            setTimeout(() => {
+                next.classList.add('active');
+                initTimer(nextIdStr);
+            }, 100);
+        }
+    }
+</script>
+</body>
+</html>
+<script src="https://pl28351343.effectivegatecpm.com/62/1d/d6/621dd6e7e4149942d480c63be19a0e84.js"></script>
